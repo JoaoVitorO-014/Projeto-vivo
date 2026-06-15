@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Logístico — Monitor de Entregas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --border:    #21262d;
+    --text:      #e6edf3;
+    --muted:     #7d8590;
+    --ok:        #3fb950;
+    --warn:      #d29922;
+    --danger:    #f85149;
+    --accent:    #58a6ff;
+    --rotamax:   #a371f7;
+    --viacargo:  #58a6ff;
+    --flashlog:  #ffa657;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 20px 48px;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .logo-block { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--rotamax));
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-size: 20px;
+  }
+  h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.5px; }
+  h1 span { color: var(--muted); font-weight: 400; font-size: 0.85rem; display: block; }
+
+  /* ─── FILTERS ─── */
+  .filters {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+  }
+  .filters label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-right: 4px; }
+  select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  select:focus { outline: 2px solid var(--accent); }
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+  .divider { width: 1px; height: 24px; background: var(--border); margin: 0 6px; }
+  #resetBtn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
+    font-family: inherit;
+    transition: border-color .2s, color .2s;
+  }
+  #resetBtn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── KPI CARDS ─── */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    border-radius: 12px 12px 0 0;
+  }
+  .kpi.kpi-total::before  { background: var(--accent); }
+  .kpi.kpi-late::before   { background: var(--danger); }
+  .kpi.kpi-ok::before     { background: var(--ok); }
+  .kpi.kpi-rate::before   { background: var(--warn); }
+  .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1; }
+  .kpi.kpi-late .kpi-value  { color: var(--danger); }
+  .kpi.kpi-ok  .kpi-value   { color: var(--ok); }
+  .kpi.kpi-rate .kpi-value  { color: var(--warn); }
+  .kpi-sub { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+
+  /* ─── GRID ─── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 860px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* ─── PANEL ─── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .panel-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-title .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* ─── BARS ─── */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-size: 0.8rem; width: 110px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width .5s ease; }
+  .bar-val { font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; color: var(--muted); width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* ─── TABLE ─── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead th {
+    text-align: left;
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--muted); padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { transition: background .15s; }
+  tbody tr:hover { background: rgba(88,166,255,.05); }
+  tbody td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; font-weight: 600;
+  }
+  .badge-late   { background: rgba(248,81,73,.15); color: var(--danger); }
+  .badge-ok     { background: rgba(63,185,80,.15); color: var(--ok); }
+  .badge-rotamax  { background: rgba(163,113,247,.15); color: var(--rotamax); }
+  .badge-viacargo { background: rgba(88,166,255,.15); color: var(--viacargo); }
+  .badge-flashlog { background: rgba(255,166,87,.15); color: var(--flashlog); }
+  .delay-val { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+  .delay-pos { color: var(--danger); }
+  .delay-neg { color: var(--ok); }
+  .delay-zero { color: var(--muted); }
+
+  /* ─── RANKING ─── */
+  .rank-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .rank-item:last-child { border-bottom: none; }
+  .rank-num { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; color: var(--danger); width: 24px; }
+  .rank-info { flex: 1; }
+  .rank-name { font-size: 0.85rem; font-weight: 600; }
+  .rank-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .rank-delay {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem; font-weight: 700; color: var(--danger);
+    background: rgba(248,81,73,.12);
+    padding: 4px 10px; border-radius: 8px;
+  }
+
+  /* ─── MINI CHART (SVG dots) ─── */
+  .sparkline { display: flex; align-items: flex-end; gap: 3px; height: 36px; }
+  .spark-col { flex: 1; border-radius: 3px 3px 0 0; min-height: 4px; }
+
+  /* ─── ALERT BANNER ─── */
+  .alert-banner {
+    background: rgba(248,81,73,.1);
+    border: 1px solid rgba(248,81,73,.35);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    color: var(--danger);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert-icon { font-size: 1.1rem; }
+
+  /* ─── REGION DOTS ─── */
+  .region-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .region-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    position: relative;
+  }
+  .region-name { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
+  .region-rate { font-family: 'JetBrains Mono', monospace; font-size: 1.3rem; font-weight: 700; }
+  .region-sub  { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .region-card .pill {
+    position: absolute; top: 12px; right: 12px;
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .pill-danger { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+  .pill-warn   { background: var(--warn);   box-shadow: 0 0 8px var(--warn); }
+  .pill-ok     { background: var(--ok);     box-shadow: 0 0 8px var(--ok); }
+
+  /* ─── FOOTER ─── */
+  footer { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 32px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="logo-icon">🚚</div>
+    <h1>Monitor Logístico <span>Painel de Controle de Entregas · 2025</span></h1>
+  </div>
+</header>
+
+<!-- FILTERS -->
+<div class="filters">
+  <div class="filter-group">
+    <label>Transportadora</label>
+    <select id="fCarrier">
+      <option value="all">Todas</option>
+      <option value="RotaMax">RotaMax</option>
+      <option value="ViaCargo">ViaCargo</option>
+      <option value="FlashLog">FlashLog</option>
+    </select>
+  </div>
+  <div class="divider"></div>
+  <div class="filter-group">
+    <label>Região</label>
+    <select id="fRegion">
+      <option value="all">Todas</option>
+      <option value="Sudeste">Sudeste</option>
+      <option value="Sul">Sul</option>
+      <option value="Nordeste">Nordeste</option>
+      <option value="Norte">Norte</option>
+      <option value="Centro-Oeste">Centro-Oeste</option>
+    </select>
+  </div>
+  <div class="divider"></div>
+  <div class="filter-group">
+    <label>Status</label>
+    <select id="fStatus">
+      <option value="all">Todos</option>
+      <option value="late">Atrasadas</option>
+      <option value="ok">No Prazo</option>
+    </select>
+  </div>
+  <div class="divider"></div>
+  <button id="resetBtn">↺ Limpar filtros</button>
+</div>
+
+<!-- KPIs -->
+<div class="kpis">
+  <div class="kpi kpi-total">
+    <div class="kpi-label">Total de Entregas</div>
+    <div class="kpi-value" id="kTotal">—</div>
+    <div class="kpi-sub">no período filtrado</div>
+  </div>
+  <div class="kpi kpi-late">
+    <div class="kpi-label">Entregas Atrasadas</div>
+    <div class="kpi-value" id="kLate">—</div>
+    <div class="kpi-sub" id="kLateSub">dias_reais > prazo_dias</div>
+  </div>
+  <div class="kpi kpi-ok">
+    <div class="kpi-label">No Prazo</div>
+    <div class="kpi-value" id="kOk">—</div>
+    <div class="kpi-sub" id="kOkSub">entregas dentro do prazo</div>
+  </div>
+  <div class="kpi kpi-rate">
+    <div class="kpi-label">Taxa de Atraso</div>
+    <div class="kpi-value" id="kRate">—</div>
+    <div class="kpi-sub">% das entregas filtradas</div>
+  </div>
+</div>
+
+<!-- ALERT BANNER (dynamic) -->
+<div class="alert-banner" id="alertBanner" style="display:none">
+  <span class="alert-icon">⚠️</span>
+  <span id="alertText"></span>
+</div>
+
+<!-- ROW 1: Carrier bars + Region cards -->
+<div class="grid-2" style="margin-bottom:16px">
+  <!-- Transportadoras -->
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--rotamax)"></span>Atrasos por Transportadora</div>
+    <div id="carrierBars"></div>
+  </div>
+
+  <!-- Regiões -->
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--warn)"></span>Análise por Região</div>
+    <div class="region-grid" id="regionGrid"></div>
+  </div>
+</div>
+
+<!-- ROW 2: Ranking crítico + Detalhes -->
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--danger)"></span>Ranking — Maiores Atrasos</div>
+    <div id="ranking"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span class="dot" style="background:var(--accent)"></span>Detalhe das Entregas</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Transportadora</th>
+            <th>Região</th>
+            <th>Prazo</th>
+            <th>Real</th>
+            <th>Δ Dias</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer>Dashboard Logístico · Dados: amostra de 10 entregas (IDs 301–310) · Atraso = dias_reais &gt; prazo_dias</footer>
+
+<script>
+const RAW = [
+  {id:301, carrier:'RotaMax',  region:'Sudeste',      prazo:3, real:7},
+  {id:302, carrier:'ViaCargo', region:'Sul',           prazo:5, real:5},
+  {id:303, carrier:'FlashLog', region:'Nordeste',      prazo:4, real:9},
+  {id:304, carrier:'RotaMax',  region:'Norte',         prazo:6, real:4},
+  {id:305, carrier:'ViaCargo', region:'Centro-Oeste',  prazo:2, real:6},
+  {id:306, carrier:'FlashLog', region:'Sul',           prazo:5, real:12},
+  {id:307, carrier:'RotaMax',  region:'Sul',           prazo:6, real:9},
+  {id:308, carrier:'ViaCargo', region:'Sudeste',       prazo:3, real:4},
+  {id:309, carrier:'FlashLog', region:'Norte',         prazo:5, real:5},
+  {id:310, carrier:'ViaCargo', region:'Nordeste',      prazo:4, real:8},
+];
+
+const CARRIER_COLOR = {RotaMax:'var(--rotamax)', ViaCargo:'var(--viacargo)', FlashLog:'var(--flashlog)'};
+const BADGE_CLASS   = {RotaMax:'badge-rotamax',  ViaCargo:'badge-viacargo',  FlashLog:'badge-flashlog'};
+
+function filtered() {
+  const c = document.getElementById('fCarrier').value;
+  const r = document.getElementById('fRegion').value;
+  const s = document.getElementById('fStatus').value;
+  return RAW.filter(d => {
+    const late = d.real > d.prazo;
+    if (c !== 'all' && d.carrier !== c) return false;
+    if (r !== 'all' && d.region  !== r) return false;
+    if (s === 'late' && !late) return false;
+    if (s === 'ok'   &&  late) return false;
+    return true;
+  });
+}
+
+function renderAll() {
+  const data = filtered();
+  renderKPIs(data);
+  renderAlert(data);
+  renderCarrierBars(data);
+  renderRegions(data);
+  renderRanking(data);
+  renderTable(data);
+}
+
+function renderKPIs(data) {
+  const late = data.filter(d => d.real > d.prazo);
+  document.getElementById('kTotal').textContent = data.length;
+  document.getElementById('kLate').textContent  = late.length;
+  document.getElementById('kOk').textContent    = data.length - late.length;
+  const rate = data.length ? Math.round(late.length / data.length * 100) : 0;
+  document.getElementById('kRate').textContent  = rate + '%';
+}
+
+function renderAlert(data) {
+  const banner = document.getElementById('alertBanner');
+  const late = data.filter(d => d.real > d.prazo);
+  if (late.length === 0) { banner.style.display = 'none'; return; }
+  const worst = late.reduce((a, b) => (b.real - b.prazo) > (a.real - a.prazo) ? b : a);
+  banner.style.display = 'flex';
+  document.getElementById('alertText').textContent =
+    `Atenção: ${late.length} entrega(s) atrasada(s) no filtro atual. Maior atraso: entrega #${worst.id} (${worst.carrier} · ${worst.region}) — ${worst.real - worst.prazo} dia(s) além do prazo.`;
+}
+
+function renderCarrierBars(data) {
+  const carriers = ['RotaMax','ViaCargo','FlashLog'];
+  const el = document.getElementById('carrierBars');
+  el.innerHTML = '';
+  carriers.forEach(c => {
+    const rows = data.filter(d => d.carrier === c);
+    const late = rows.filter(d => d.real > d.prazo).length;
+    const total = rows.length;
+    const pct = total ? Math.round(late / total * 100) : 0;
+
+    const div = document.createElement('div');
+    div.className = 'bar-row';
+    div.innerHTML = `
+      <span class="bar-label">${c}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${CARRIER_COLOR[c]}"></div></div>
+      <span class="bar-val">${late}/${total}</span>
+    `;
+    el.appendChild(div);
+
+    // second bar: avg delay days
+    const avgDelay = rows.length ? (rows.reduce((s, d) => s + Math.max(0, d.real - d.prazo), 0) / rows.length).toFixed(1) : 0;
+    const maxAvg = 8;
+    const pct2 = Math.min(100, avgDelay / maxAvg * 100);
+    const div2 = document.createElement('div');
+    div2.className = 'bar-row';
+    div2.style.marginTop = '-4px';
+    div2.innerHTML = `
+      <span class="bar-label" style="font-size:.7rem;color:var(--muted)">méd. atraso</span>
+      <div class="bar-track" style="height:4px"><div class="bar-fill" style="width:${pct2}%;background:${CARRIER_COLOR[c]};opacity:.4"></div></div>
+      <span class="bar-val" style="color:var(--muted)">${avgDelay}d</span>
+    `;
+    el.appendChild(div2);
+  });
+}
+
+function renderRegions(data) {
+  const regions = [...new Set(RAW.map(d => d.region))];
+  const el = document.getElementById('regionGrid');
+  el.innerHTML = '';
+  regions.forEach(r => {
+    const rows = data.filter(d => d.region === r);
+    if (!rows.length) {
+      const card = document.createElement('div');
+      card.className = 'region-card';
+      card.style.opacity = '.35';
+      card.innerHTML = `<div class="region-name">${r}</div><div class="region-rate" style="color:var(--muted)">—</div>`;
+      el.appendChild(card); return;
+    }
+    const late = rows.filter(d => d.real > d.prazo).length;
+    const rate = Math.round(late / rows.length * 100);
+    const pillClass = rate >= 67 ? 'pill-danger' : rate >= 34 ? 'pill-warn' : 'pill-ok';
+    const rateColor = rate >= 67 ? 'var(--danger)' : rate >= 34 ? 'var(--warn)' : 'var(--ok)';
+    const card = document.createElement('div');
+    card.className = 'region-card';
+    card.innerHTML = `
+      <div class="pill ${pillClass}"></div>
+      <div class="region-name">${r}</div>
+      <div class="region-rate" style="color:${rateColor}">${rate}%</div>
+      <div class="region-sub">${late}/${rows.length} atrasadas</div>
+    `;
+    el.appendChild(card);
+  });
+}
+
+function renderRanking(data) {
+  const late = data.filter(d => d.real > d.prazo)
+    .map(d => ({...d, delta: d.real - d.prazo}))
+    .sort((a, b) => b.delta - a.delta);
+  const el = document.getElementById('ranking');
+  el.innerHTML = '';
+  if (!late.length) {
+    el.innerHTML = `<div style="text-align:center;color:var(--ok);padding:24px 0;font-size:.9rem">✓ Sem atrasos no filtro atual</div>`;
+    return;
+  }
+  late.forEach((d, i) => {
+    const div = document.createElement('div');
+    div.className = 'rank-item';
+    div.innerHTML = `
+      <span class="rank-num">${i + 1}</span>
+      <div class="rank-info">
+        <div class="rank-name">Entrega #${d.id}</div>
+        <div class="rank-meta"><span class="badge ${BADGE_CLASS[d.carrier]}">${d.carrier}</span> · ${d.region}</div>
+      </div>
+      <span class="rank-delay">+${d.delta}d</span>
+    `;
+    el.appendChild(div);
+  });
+}
+
+function renderTable(data) {
+  const sorted = [...data].sort((a, b) => (b.real - b.prazo) - (a.real - a.prazo));
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Nenhuma entrega encontrada</td></tr>`;
+    return;
+  }
+  sorted.forEach(d => {
+    const delta = d.real - d.prazo;
+    const late  = delta > 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--muted)">${d.id}</td>
+      <td><span class="badge ${BADGE_CLASS[d.carrier]}">${d.carrier}</span></td>
+      <td style="font-size:.78rem">${d.region}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${d.prazo}d</td>
+      <td style="font-family:'JetBrains Mono',monospace">${d.real}d</td>
+      <td><span class="delay-val ${delta > 0 ? 'delay-pos' : delta < 0 ? 'delay-neg' : 'delay-zero'}">${delta > 0 ? '+' : ''}${delta}d</span></td>
+      <td><span class="badge ${late ? 'badge-late' : 'badge-ok'}">${late ? 'Atrasada' : 'No Prazo'}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+['fCarrier','fRegion','fStatus'].forEach(id =>
+  document.getElementById(id).addEventListener('change', renderAll)
+);
+document.getElementById('resetBtn').addEventListener('click', () => {
+  ['fCarrier','fRegion','fStatus'].forEach(id =>
+    document.getElementById(id).value = 'all'
+  );
+  renderAll();
+});
+
+renderAll();
+</script>
+</body>
+</html>
